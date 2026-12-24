@@ -1,5 +1,5 @@
 # This is free script released into the public domain.
-# GNU make file v20251212 created by Truong Hy.
+# GNU make file v20261224 created by Truong Hy.
 #
 # Builds U-Boot for the DE10-Nano development board (contains Intel Cyclone V SoC).
 #
@@ -33,22 +33,11 @@ ifeq ($(OS),Windows_NT)
 $(error Building U-Boot is not supported natively in Windows, use WSL2, Cygwin or MSYS2)
 endif
 
-# These variables are assumed to be set already
-ifndef APP_OUT_PATH
-$(error APP_OUT_PATH environment variable is not set)
-endif
-ifndef UBOOT_DEFCONFIG
-$(error UBOOT_DEFCONFIG env. variable not set, e.g. export UBOOT_DEFCONFIG=socfpga_de10_nano_defconfig)
-endif
-ifndef UBOOT_OUT_PATH
-$(error UBOOT_OUT_PATH env. variable not set)
-endif
-
-# Convert back-slashes
-ifeq ($(OS),Windows_NT)
-APP_OUT_PATH := $(subst \,/,$(APP_OUT_PATH))
-UBOOT_OUT_PATH := $(subst \,/,$(UBOOT_OUT_PATH))
-endif
+export CROSS_COMPILE ?= arm-none-eabi-
+export ARCH ?= arm
+export APP_OUT_PATH ?= build
+UBOOT_OUT_FULLPATH := $(shell realpath -s $(UBOOT_OUT_PATH))
+export UBOOT_OUT_PATH := $(UBOOT_OUT_FULLPATH)
 
 # ===============
 # Common settings
@@ -60,21 +49,21 @@ UBOOT_IN_PATH := scripts-linux/uboot
 # U-Boot settings (Debug)
 # =======================
 
-DBG_UBOOT_IN_PATH := $(UBOOT_IN_PATH)/Debug
-DBG_UBOOT_OUT_PATH := $(UBOOT_OUT_PATH)/Debug
+DBG_UBOOT_IN_PATH := $(UBOOT_IN_PATH)/debug
+DBG_UBOOT_OUT_PATH := $(UBOOT_OUT_PATH)/debug
 DBG_UBOOT_SRC_PATH := $(DBG_UBOOT_OUT_PATH)/u-boot
 DBG_UBOOT_SUB_PATH := $(DBG_UBOOT_OUT_PATH)/ub-out
-DBG_UBOOT_CP_PATH := $(APP_OUT_PATH)/Debug
+DBG_UBOOT_CP_PATH := $(APP_OUT_PATH)/debug
 
 # =========================
 # U-Boot settings (Release)
 # =========================
 
-REL_UBOOT_IN_PATH := $(UBOOT_IN_PATH)/Release
-REL_UBOOT_OUT_PATH := $(UBOOT_OUT_PATH)/Release
+REL_UBOOT_IN_PATH := $(UBOOT_IN_PATH)/release
+REL_UBOOT_OUT_PATH := $(UBOOT_OUT_PATH)/release
 REL_UBOOT_SRC_PATH := $(REL_UBOOT_OUT_PATH)/u-boot
 REL_UBOOT_SUB_PATH := $(REL_UBOOT_OUT_PATH)/ub-out
-REL_UBOOT_CP_PATH := $(APP_OUT_PATH)/Release
+REL_UBOOT_CP_PATH := $(APP_OUT_PATH)/release
 
 # ===========
 # Build rules
@@ -112,13 +101,14 @@ ifneq ($(OS),Windows_NT)
 		if [ -d "$(DBG_UBOOT_SUB_PATH)" ]; then echo rm -rf "$(DBG_UBOOT_SUB_PATH)"; rm -rf "$(DBG_UBOOT_SUB_PATH)"; fi; \
 		if [ -d "$(REL_UBOOT_SUB_PATH)" ]; then echo rm -rf "$(REL_UBOOT_SUB_PATH)"; rm -rf "$(REL_UBOOT_SUB_PATH)"; fi; \
 		if [ -d "$(DBG_UBOOT_SRC_PATH)/Makefile)" ]; then make -C "$(DBG_UBOOT_SRC_PATH)" --no-print-directory clean; fi; \
+		if [ -d "$(REL_UBOOT_SRC_PATH)/Makefile)" ]; then make -C "$(REL_UBOOT_SRC_PATH)" --no-print-directory clean; fi; \
 		make -C "$(UBOOT_IN_PATH)" --no-print-directory -f Makefile-prep-ub.mk clean; \
 	fi
 	@if [ -d "$(APP_OUT_PATH)" ]; then \
 		if [ -f "$(DBG_UBOOT_CP_PATH)/u-boot-spl" ]; then echo rm -f "$(DBG_UBOOT_CP_PATH)/u-boot-spl"; rm -f "$(DBG_UBOOT_CP_PATH)/u-boot-spl"; fi; \
 		if [ -f "$(REL_UBOOT_CP_PATH)/u-boot-spl" ]; then echo rm -f "$(REL_UBOOT_CP_PATH)/u-boot-spl"; rm -f "$(REL_UBOOT_CP_PATH)/u-boot-spl"; fi; \
-		if [ -d "$(DBG_UBOOT_CP_PATH)" ]; then echo rm -df "$(DBG_UBOOT_CP_PATH)"; rm -df "$(DBG_UBOOT_CP_PATH)"; fi; \
-		if [ -d "$(REL_UBOOT_CP_PATH)" ]; then echo rm -df "$(REL_UBOOT_CP_PATH)"; rm -df "$(REL_UBOOT_CP_PATH)"; fi; \
+		if [ -d "$(DBG_UBOOT_CP_PATH)" ]; then echo rm -rf "$(DBG_UBOOT_CP_PATH)"; rm -rf "$(DBG_UBOOT_CP_PATH)"; fi; \
+		if [ -d "$(REL_UBOOT_CP_PATH)" ]; then echo rm -rf "$(REL_UBOOT_CP_PATH)"; rm -rf "$(REL_UBOOT_CP_PATH)"; fi; \
 	fi
 endif
 
@@ -131,6 +121,7 @@ cleantemp:
 ifneq ($(OS),Windows_NT)
 	@if [ -d "$(UBOOT_OUT_PATH)" ]; then \
 		if [ -d "$(DBG_UBOOT_SRC_PATH)/Makefile)" ]; then make -C "$(DBG_UBOOT_SRC_PATH)" --no-print-directory clean; fi; \
+		if [ -d "$(REL_UBOOT_SRC_PATH)/Makefile)" ]; then make -C "$(REL_UBOOT_SRC_PATH)" --no-print-directory clean; fi; \
 		make -C "$(UBOOT_IN_PATH)" --no-print-directory -f Makefile-prep-ub.mk clean; \
 	fi
 	@if [ -d "$(APP_OUT_PATH)" ]; then \
